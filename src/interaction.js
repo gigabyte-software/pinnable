@@ -1,11 +1,20 @@
-const DRAG_THRESHOLD = 5;
+import {
+  DEFAULT_LONG_PRESS,
+  mergeLongPress,
+} from './defaults.js';
+
 const ZOOM_SENSITIVITY = 0.001;
-export const LONG_PRESS_DELAY = 1000;
-export const LONG_PRESS_DURATION = 750;
+
+/** @deprecated Use constructor `longPress.gracePeriodMs` instead. */
+export const LONG_PRESS_DELAY = DEFAULT_LONG_PRESS.gracePeriodMs;
+
+/** @deprecated Use constructor `longPress.ringDurationMs` instead. */
+export const LONG_PRESS_DURATION = DEFAULT_LONG_PRESS.ringDurationMs;
 
 export class Interaction {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
+    this.longPress = mergeLongPress(options.longPress);
 
     this.onZoom = null;
     this.onPan = null;
@@ -87,8 +96,8 @@ export class Interaction {
         this._longPressTimer = null;
         if (this.onLongPressCancel) this.onLongPressCancel();
         if (this.onPinPlace) this.onPinPlace(x, y);
-      }, LONG_PRESS_DURATION);
-    }, LONG_PRESS_DELAY);
+      }, this.longPress.ringDurationMs);
+    }, this.longPress.gracePeriodMs);
   }
 
   _cancelLongPress() {
@@ -135,7 +144,7 @@ export class Interaction {
 
     if (!this._dragging) {
       const dist = Math.hypot(x - this._dragStartX, y - this._dragStartY);
-      if (dist > DRAG_THRESHOLD) {
+      if (dist > this.longPress.dragThreshold) {
         this._dragging = true;
         this._cancelLongPress();
       }
@@ -230,7 +239,7 @@ export class Interaction {
 
       if (!this._touchDragging) {
         const dist = Math.hypot(x - this._touchStartX, y - this._touchStartY);
-        if (dist > DRAG_THRESHOLD) {
+        if (dist > this.longPress.dragThreshold) {
           this._touchDragging = true;
           this._touchGesture = 'single';
           this._cancelLongPress();

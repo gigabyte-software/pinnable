@@ -1,4 +1,9 @@
 import { ViewTransform } from './transform.js';
+import {
+  buildLabelFont,
+  mergeLabelStyle,
+  mergeLongPressRing,
+} from './defaults.js';
 
 const PIN_RADIUS = 8;
 const PIN_SELECTED_COLOR = '#1e88e5';
@@ -6,10 +11,6 @@ const PIN_BORDER_COLOR = '#ffffff';
 const PIN_BORDER_WIDTH = 2;
 const ICON_FONT_SIZE = 18;
 const CUSTOM_ICON_SIZE = 20;
-const LABEL_FONT = '12px system-ui, -apple-system, sans-serif';
-const LABEL_COLOR = '#333333';
-const LABEL_BG = 'rgba(255, 255, 255, 0.9)';
-const LABEL_PADDING = 4;
 const CONNECTOR_WIDTH = 1.5;
 const CONNECTOR_DASH = [4, 3];
 const SELECTION_RING_RADIUS = 14;
@@ -22,11 +23,13 @@ const MAP_PIN_BORDER_WIDTH = 2;
 const MAP_PIN_SELECTION_RING_RADIUS = 18;
 
 export class Renderer {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.dpr = 1;
     this.customIconMap = new Map();
+    this.labelStyle = mergeLabelStyle(options.labelStyle);
+    this.longPressRing = mergeLongPressRing(options.longPressRing);
   }
 
   setCustomIcons(map) {
@@ -182,9 +185,18 @@ export class Renderer {
 
   _drawLabel(x, y, text, sizeScale = 1) {
     const ctx = this.ctx;
-    const fontSize = 12 * sizeScale;
-    const padding = LABEL_PADDING * sizeScale;
-    ctx.font = `${fontSize}px system-ui, -apple-system, sans-serif`;
+    const style = this.labelStyle;
+    const fontSize = style.fontSize * sizeScale;
+    const padding = style.padding * sizeScale;
+    const borderRadius = style.borderRadius * sizeScale;
+    const font = buildLabelFont(style, sizeScale);
+
+    if (style.imageSmoothingQuality) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = style.imageSmoothingQuality;
+    }
+
+    ctx.font = font;
     const metrics = ctx.measureText(text);
     const textWidth = metrics.width;
     const textHeight = fontSize + 2;
@@ -194,14 +206,26 @@ export class Renderer {
     const bgW = textWidth + padding * 2;
     const bgH = textHeight + padding * 2;
 
-    ctx.fillStyle = LABEL_BG;
+    ctx.fillStyle = style.background;
     ctx.beginPath();
-    ctx.roundRect(bgX, bgY, bgW, bgH, 4 * sizeScale);
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(bgX, bgY, bgW, bgH, borderRadius);
+    } else {
+      ctx.rect(bgX, bgY, bgW, bgH);
+    }
     ctx.fill();
 
-    ctx.fillStyle = LABEL_COLOR;
+    ctx.fillStyle = style.color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+
+    if (style.textStrokeColor && style.textStrokeWidth > 0) {
+      ctx.strokeStyle = style.textStrokeColor;
+      ctx.lineWidth = style.textStrokeWidth * sizeScale;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(text, x, y);
+    }
+
     ctx.fillText(text, x, y);
   }
 
@@ -220,10 +244,11 @@ export class Renderer {
   drawLongPressRing(x, y, progress, color = '#1a73e8') {
     const d = this.dpr;
     const ctx = this.ctx;
+    const ring = this.longPressRing;
     ctx.setTransform(d, 0, 0, d, 0, 0);
 
-    const radius = 40;
-    const lineWidth = 6;
+    const radius = ring.radius;
+    const lineWidth = ring.lineWidth;
     const startAngle = -Math.PI / 2;
     const endAngle = startAngle + Math.PI * 2 * progress;
     const prevLineCap = ctx.lineCap;
@@ -233,7 +258,7 @@ export class Renderer {
 
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
+    ctx.strokeStyle = ring.trackColor;
     ctx.lineWidth = lineWidth;
     ctx.stroke();
 
@@ -246,9 +271,9 @@ export class Renderer {
     }
 
     ctx.beginPath();
-    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.arc(x, y, ring.dotRadius, 0, Math.PI * 2);
     const prevAlpha = ctx.globalAlpha;
-    ctx.globalAlpha = 0.4;
+    ctx.globalAlpha = ring.dotOpacity;
     ctx.fillStyle = color;
     ctx.fill();
     ctx.globalAlpha = prevAlpha;
@@ -270,7 +295,10 @@ export class Renderer {
     offCanvas.width = imageWidth * scale;
     offCanvas.height = imageHeight * scale;
 
-    const offRenderer = new Renderer(offCanvas);
+    const offRenderer = new Renderer(offCanvas, {
+      labelStyle: this.labelStyle,
+      longPressRing: this.longPressRing,
+    });
     offRenderer.dpr = 1;
     offRenderer.customIconMap = this.customIconMap;
 
@@ -303,11 +331,14 @@ export class Renderer {
   }
 
   measureLabel(text) {
-    this.ctx.font = LABEL_FONT;
+    const style = this.labelStyle;
+    this.ctx.font = buildLabelFont(style);
     const metrics = this.ctx.measureText(text);
+    const padding = style.padding;
+    const fontSize = style.fontSize;
     return {
-      width: metrics.width + LABEL_PADDING * 2,
-      height: 14 + LABEL_PADDING * 2,
+      width: metrics.width + padding * 2,
+      height: fontSize + 2 + padding * 2,
     };
   }
 }

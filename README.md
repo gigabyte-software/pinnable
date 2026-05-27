@@ -66,6 +66,56 @@ const pinnable = new Pinnable(containerElement, options);
 | `customIcons` | `object[]` | `[]` | Custom image icons (see below) |
 | `showEditorOnAdd` | `boolean` | `true` | Whether the built-in editor opens automatically when a pin is placed |
 | `showEditorOnSelect` | `boolean` | `true` | Whether the built-in editor opens automatically when an existing pin is clicked/tapped |
+| `defaultMarkerStyle` | `string \| null` | `null` | Default marker style for new pins (e.g. `'map-pin'`) |
+| `longPress` | `object` | see below | Long-press timing for pin placement |
+| `longPressRing` | `object` | see below | Visual styling of the placement progress ring |
+| `labelStyle` | `object` | see below | Canvas label typography and background |
+
+#### `longPress`
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `gracePeriodMs` | `number` | `1000` | Delay before the progress ring appears. Pan/drag cancels. |
+| `ringDurationMs` | `number` | `750` | Duration of the progress ring before the pin is placed |
+| `dragThreshold` | `number` | `5` | Pointer movement (px) that cancels a pending long press |
+
+#### `longPressRing`
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `radius` | `number` | `40` | Ring radius in CSS pixels |
+| `lineWidth` | `number` | `6` | Ring stroke width |
+| `trackColor` | `string` | `rgba(0, 0, 0, 0.12)` | Background track colour |
+| `dotRadius` | `number` | `3` | Centre dot radius |
+| `dotOpacity` | `number` | `0.4` | Centre dot opacity |
+
+#### `labelStyle`
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `fontFamily` | `string` | `system-ui, -apple-system, sans-serif` | Label font family |
+| `fontSize` | `number` | `12` | Label font size (px) |
+| `fontWeight` | `string` | `'normal'` | Label font weight (e.g. `'600'`) |
+| `color` | `string` | `#333333` | Label text colour |
+| `background` | `string` | `rgba(255, 255, 255, 0.9)` | Label background fill |
+| `padding` | `number` | `4` | Padding around label text (px) |
+| `borderRadius` | `number` | `4` | Label background corner radius (px) |
+| `textStrokeColor` | `string \| null` | `null` | Optional text outline colour for legibility on busy plans |
+| `textStrokeWidth` | `number` | `0` | Text outline width (px); ignored when `textStrokeColor` is null |
+| `imageSmoothingQuality` | `string \| null` | `null` | Canvas `imageSmoothingQuality` (`'low'`, `'medium'`, `'high'`) when drawing labels |
+
+```js
+const pinnable = new Pinnable(container, {
+  longPress: { gracePeriodMs: 350, ringDurationMs: 400 },
+  labelStyle: {
+    fontSize: 13,
+    fontWeight: '600',
+    textStrokeColor: '#ffffff',
+    textStrokeWidth: 2,
+    imageSmoothingQuality: 'high',
+  },
+});
+```
 
 ### Methods
 

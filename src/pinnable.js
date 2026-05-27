@@ -1,10 +1,15 @@
 import { ViewTransform } from './transform.js';
 import { Renderer, MAP_PIN_RADIUS, MAP_PIN_TAIL_HEIGHT } from './renderer.js';
-import { Interaction, LONG_PRESS_DURATION } from './interaction.js';
+import { Interaction } from './interaction.js';
 import { Popover } from './popover.js';
 import { createPin, ensurePinDefaults } from './pin.js';
 import { injectStyles } from './styles.js';
 import { getAvailableIcons, preloadCustomIcons } from './icons.js';
+import {
+  mergeLabelStyle,
+  mergeLongPress,
+  mergeLongPressRing,
+} from './defaults.js';
 
 const HIT_RADIUS = 12;
 const DEFAULT_COLORS = [
@@ -25,6 +30,9 @@ export class Pinnable {
       customIcons: options.customIcons ?? [],
       showEditorOnAdd: options.showEditorOnAdd ?? true,
       showEditorOnSelect: options.showEditorOnSelect ?? true,
+      longPress: mergeLongPress(options.longPress),
+      labelStyle: mergeLabelStyle(options.labelStyle),
+      longPressRing: mergeLongPressRing(options.longPressRing),
     };
 
     injectStyles();
@@ -38,8 +46,13 @@ export class Pinnable {
     this.wrapper.appendChild(this.canvas);
 
     this.transform = new ViewTransform();
-    this.renderer = new Renderer(this.canvas);
-    this.interaction = new Interaction(this.canvas);
+    this.renderer = new Renderer(this.canvas, {
+      labelStyle: this.options.labelStyle,
+      longPressRing: this.options.longPressRing,
+    });
+    this.interaction = new Interaction(this.canvas, {
+      longPress: this.options.longPress,
+    });
     this.popover = new Popover(this.wrapper);
 
     this._iconList = getAvailableIcons(
@@ -382,7 +395,7 @@ export class Pinnable {
 
     const { x, y, startTime, color } = this._longPressState;
     const elapsed = performance.now() - startTime;
-    const progress = Math.min(elapsed / LONG_PRESS_DURATION, 1);
+    const progress = Math.min(elapsed / this.options.longPress.ringDurationMs, 1);
 
     this.renderer.render(this.image, this.pins, this.transform, this.selectedPinId);
     this.renderer.drawLongPressRing(x, y, progress, color);
