@@ -273,9 +273,11 @@ export class Interaction {
         if (this.onZoom) this.onZoom(mid.x, mid.y, factor);
       }
 
-      const dx = mid.x - this._lastPinchMid.x;
-      const dy = mid.y - this._lastPinchMid.y;
-      if (this.onPan) this.onPan(dx, dy);
+      if (this._lastPinchMid) {
+        const dx = mid.x - this._lastPinchMid.x;
+        const dy = mid.y - this._lastPinchMid.y;
+        if (this.onPan) this.onPan(dx, dy);
+      }
 
       this._lastPinchDist = dist;
       this._lastPinchMid = mid;
